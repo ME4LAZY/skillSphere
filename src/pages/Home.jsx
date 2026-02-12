@@ -105,27 +105,47 @@ export function Home() {
                   <div className="space-y-3">
                     {postsInCategory.map((post) => {
                       const mediaUrl = (post.mediaUrl || '').trim()
-                      let isImage = false
-                      if (mediaUrl) {
+                      const mediaType = (post.mediaType || '').toLowerCase()
+
+                      const isImageFromType = mediaType === 'image'
+                      const isVideoFromType = mediaType === 'video'
+
+                      let isImageByUrl = false
+                      if (!mediaType && mediaUrl) {
                         try {
                           const url = new URL(mediaUrl, window.location.href)
-                          isImage = /\.(png|jpe?g|gif|webp)$/i.test(url.pathname)
+                          isImageByUrl = /\.(png|jpe?g|gif|webp)$/i.test(
+                            url.pathname,
+                          )
                         } catch {
-                          isImage = false
+                          isImageByUrl = false
                         }
                       }
+
+                      const showImage = !!mediaUrl && (isImageFromType || isImageByUrl)
+                      const showVideo = !!mediaUrl && isVideoFromType
 
                       return (
                         <article
                           key={post.id}
                           className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
                         >
-                          {mediaUrl && isImage && (
+                          {showImage && (
                             <div className="mb-3 overflow-hidden rounded-lg">
                               <img
                                 src={mediaUrl}
                                 alt={post.title}
                                 className="h-52 w-full object-cover"
+                              />
+                            </div>
+                          )}
+
+                          {showVideo && (
+                            <div className="mb-3 overflow-hidden rounded-lg">
+                              <video
+                                src={mediaUrl}
+                                controls
+                                className="h-52 w-full rounded-lg bg-black object-cover"
                               />
                             </div>
                           )}
@@ -190,7 +210,7 @@ export function Home() {
                             </div>
                           ) : null}
 
-                          {mediaUrl && !isImage && (
+                          {mediaUrl && !showImage && !showVideo && (
                             <div className="mt-3">
                               <a
                                 href={mediaUrl}

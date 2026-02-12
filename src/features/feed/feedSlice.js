@@ -11,6 +11,7 @@ const initialState = {
       skills: ['Java', 'Machine Learning', 'Cloud Computing'],
       mediaUrl:
         'https://images.pexels.com/photos/2706379/pexels-photo-2706379.jpeg',
+      mediaType: 'image',
       likedByHr: false,
       likes: 3,
       createdAt: Date.now() - 1000 * 60 * 60 * 2,
@@ -24,6 +25,7 @@ const initialState = {
       skills: ['Python', 'Data Science', 'Artificial Intelligence'],
       mediaUrl:
         'https://images.pexels.com/photos/3861969/pexels-photo-3861969.jpeg',
+      mediaType: 'image',
       likedByHr: false,
       likes: 5,
       createdAt: Date.now() - 1000 * 60 * 30,
@@ -37,6 +39,7 @@ const initialState = {
       skills: ['Photography', 'Editing'],
       mediaUrl:
         'https://images.pexels.com/photos/5999794/pexels-photo-5999794.jpeg',
+      mediaType: 'image',
       likedByHr: false,
       likes: 2,
       createdAt: Date.now() - 1000 * 60 * 20,
@@ -50,6 +53,7 @@ const initialState = {
       skills: ['Animation', 'Arts'],
       mediaUrl:
         'https://images.pexels.com/photos/6898859/pexels-photo-6898859.jpeg',
+      mediaType: 'image',
       likedByHr: false,
       likes: 1,
       createdAt: Date.now() - 1000 * 60 * 10,
@@ -63,6 +67,7 @@ const initialState = {
       skills: ['Java', 'Cloud Computing'],
       mediaUrl:
         'https://images.pexels.com/photos/1181675/pexels-photo-1181675.jpeg',
+      mediaType: 'image',
       likedByHr: false,
       likes: 4,
       createdAt: Date.now() - 1000 * 60 * 5,
@@ -76,6 +81,7 @@ const initialState = {
       skills: ['Machine Learning', 'Data Science'],
       mediaUrl:
         'https://images.pexels.com/photos/1181467/pexels-photo-1181467.jpeg',
+      mediaType: 'image',
       likedByHr: false,
       likes: 6,
       createdAt: Date.now() - 1000 * 60 * 3,
@@ -89,6 +95,7 @@ const initialState = {
       skills: ['Arts', 'Editing'],
       mediaUrl:
         'https://images.pexels.com/photos/1181465/pexels-photo-1181465.jpeg',
+      mediaType: 'image',
       likedByHr: false,
       likes: 3,
       createdAt: Date.now() - 1000 * 60 * 2,
@@ -102,6 +109,7 @@ const initialState = {
       skills: ['Hrs', 'Data Science'],
       mediaUrl:
         'https://images.pexels.com/photos/669612/pexels-photo-669612.jpeg',
+      mediaType: 'image',
       likedByHr: false,
       likes: 2,
       createdAt: Date.now() - 1000 * 60,
@@ -117,7 +125,16 @@ const feedSlice = createSlice({
       reducer(state, action) {
         state.posts.unshift(action.payload)
       },
-      prepare({ authorId, authorName, authorPhotoUrl, title, bio, skills, mediaUrl }) {
+      prepare({
+        authorId,
+        authorName,
+        authorPhotoUrl,
+        title,
+        bio,
+        skills,
+        mediaUrl,
+        mediaType,
+      }) {
         return {
           payload: {
             id: nanoid(),
@@ -128,6 +145,7 @@ const feedSlice = createSlice({
             bio,
             skills,
             mediaUrl: mediaUrl || '',
+            mediaType: mediaType || '',
             likedByHr: false,
             likes: 0,
             createdAt: Date.now(),

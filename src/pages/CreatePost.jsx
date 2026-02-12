@@ -9,8 +9,38 @@ export function CreatePost() {
   const [title, setTitle] = useState('')
   const [skillsText, setSkillsText] = useState('Java, Python, Machine Learning')
   const [bio, setBio] = useState('')
-  const [mediaUrl, setMediaUrl] = useState('')
+  const [mediaFile, setMediaFile] = useState(null)
+  const [mediaPreview, setMediaPreview] = useState('')
+  const [mediaType, setMediaType] = useState('')
   const [submitted, setSubmitted] = useState(false)
+
+  const handleMediaChange = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) {
+      setMediaFile(null)
+      setMediaPreview('')
+      setMediaType('')
+      return
+    }
+
+    if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+      // Only allow images and videos
+      setMediaFile(null)
+      setMediaPreview('')
+      setMediaType('')
+      return
+    }
+
+    setMediaFile(file)
+    const kind = file.type.startsWith('image/') ? 'image' : 'video'
+    setMediaType(kind)
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      setMediaPreview(reader.result?.toString() || '')
+    }
+    reader.readAsDataURL(file)
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -18,6 +48,12 @@ export function CreatePost() {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
+
+    let mediaUrl = ''
+    if (mediaFile && mediaPreview) {
+      mediaUrl = mediaPreview
+    }
+
     dispatch(
       addPost({
         authorId: user?.id || '',
@@ -26,12 +62,15 @@ export function CreatePost() {
         title: title.trim() || 'Open to opportunities',
         bio: bio.trim() || '',
         skills,
-        mediaUrl: mediaUrl.trim(),
+        mediaUrl,
+        mediaType,
       })
     )
     setTitle('')
     setBio('')
-    setMediaUrl('')
+    setMediaFile(null)
+    setMediaPreview('')
+    setMediaType('')
     setSubmitted(true)
     setTimeout(() => setSubmitted(false), 2000)
   }
@@ -73,14 +112,33 @@ export function CreatePost() {
 
           <label className="block">
             <span className="text-sm font-medium text-slate-700">
-              Image URL (showcase your skills)
+              Upload image or video (showcase your skills)
             </span>
-            <input
-              value={mediaUrl}
-              onChange={(e) => setMediaUrl(e.target.value)}
-              placeholder="https://… (optional - project screenshot, portfolio image)"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-primary-400"
-            />
+            <div className="mt-2 space-y-2">
+              <input
+                type="file"
+                accept="image/*,video/*"
+                onChange={handleMediaChange}
+                className="block w-full text-sm text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-100"
+              />
+              {mediaPreview && (
+                <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50 p-2">
+                  {mediaType === 'image' ? (
+                    <img
+                      src={mediaPreview}
+                      alt="Preview"
+                      className="max-h-60 w-full object-cover"
+                    />
+                  ) : (
+                    <video
+                      src={mediaPreview}
+                      controls
+                      className="max-h-60 w-full rounded-lg bg-black"
+                    />
+                  )}
+                </div>
+              )}
+            </div>
           </label>
 
           <label className="block">
