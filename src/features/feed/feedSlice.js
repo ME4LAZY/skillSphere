@@ -4,6 +4,7 @@ const initialState = {
   posts: [
     {
       id: 'p1',
+      authorId: 'seed-mallikarjun',
       authorName: 'Mallikarjun',
       title: 'Looking for Java Developer opportunities',
       bio: 'Strong fundamentals, building real projects, open to internships/full-time.',
@@ -16,6 +17,7 @@ const initialState = {
     },
     {
       id: 'p2',
+      authorId: 'seed-mallikarjun',
       authorName: 'Mallikarjun',
       title: 'Python + Data Science portfolio ready',
       bio: 'I can build data pipelines and ML models. Happy to share GitHub projects.',
@@ -28,6 +30,7 @@ const initialState = {
     },
     {
       id: 'p3',
+      authorId: 'seed-aarav',
       authorName: 'Aarav',
       title: 'Photography portfolio for travel & portraits',
       bio: 'Capturing stories through light and composition. Open for freelance shoots and brand work.',
@@ -40,6 +43,7 @@ const initialState = {
     },
     {
       id: 'p4',
+      authorId: 'seed-sana',
       authorName: 'Sana',
       title: '2D animation reel for product explainers',
       bio: 'I create clean, engaging animations to explain complex products in a simple way.',
@@ -52,6 +56,7 @@ const initialState = {
     },
     {
       id: 'p5',
+      authorId: 'seed-rahul',
       authorName: 'Rahul',
       title: 'Spring Boot microservices for fintech app',
       bio: 'Designed and implemented microservices with secure APIs and monitoring.',
@@ -64,6 +69,7 @@ const initialState = {
     },
     {
       id: 'p6',
+      authorId: 'seed-priya',
       authorName: 'Priya',
       title: 'Machine learning model for churn prediction',
       bio: 'Built an end-to-end ML pipeline with explainable predictions for business teams.',
@@ -76,6 +82,7 @@ const initialState = {
     },
     {
       id: 'p7',
+      authorId: 'seed-neha',
       authorName: 'Neha',
       title: 'Product design shots for mobile app UI',
       bio: 'Created high-fidelity UI mockups and interaction flows for a finance app.',
@@ -88,6 +95,7 @@ const initialState = {
     },
     {
       id: 'p8',
+      authorId: 'seed-vikram',
       authorName: 'Vikram',
       title: 'HR dashboard for tracking candidate pipeline',
       bio: 'Built a dashboard that shows candidate skills, interviews, and offers in real time.',
@@ -109,11 +117,13 @@ const feedSlice = createSlice({
       reducer(state, action) {
         state.posts.unshift(action.payload)
       },
-      prepare({ authorName, title, bio, skills, mediaUrl }) {
+      prepare({ authorId, authorName, authorPhotoUrl, title, bio, skills, mediaUrl }) {
         return {
           payload: {
             id: nanoid(),
+            authorId: authorId || '',
             authorName,
+            authorPhotoUrl: authorPhotoUrl || '',
             title,
             bio,
             skills,

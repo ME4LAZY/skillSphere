@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { selectFeedPosts, toggleHrLike } from '../features/feed/feedSlice'
+import { setActiveConversation } from '../features/chat/chatSlice'
 
 const TECHNICAL_SKILLS = [
   'Java',
@@ -77,10 +78,10 @@ export function Home() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-                Feed
+                Explore posts
               </h2>
               <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-                Explore posts from users. HRs can like and interact.
+                Posts from users. HRs can like and interact.
               </p>
             </div>
             <input
@@ -138,21 +139,38 @@ export function Home() {
                                 Posted by {post.authorName}
                               </p>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => dispatch(toggleHrLike(post.id))}
-                              className={[
-                                'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold shadow-sm transition',
-                                post.likedByHr
-                                  ? 'border-primary-300 bg-primary-50 text-primary-700'
-                                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-                              ].join(' ')}
-                            >
-                              {post.likedByHr ? 'Liked by HR' : 'HR Like'}
-                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                                {post.likes}
-                              </span>
-                            </button>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  dispatch(
+                                    setActiveConversation({
+                                      userId: post.authorId || post.authorName,
+                                      userName: post.authorName,
+                                      userPhoto: post.authorPhotoUrl || '',
+                                    })
+                                  )
+                                }
+                                className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                              >
+                                Chat
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => dispatch(toggleHrLike(post.id))}
+                                className={[
+                                  'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold shadow-sm transition',
+                                  post.likedByHr
+                                    ? 'border-primary-300 bg-primary-50 text-primary-700'
+                                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+                                ].join(' ')}
+                              >
+                                {post.likedByHr ? 'Liked by HR' : 'HR Like'}
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                                  {post.likes}
+                                </span>
+                              </button>
+                            </div>
                           </div>
 
                           <p className="mt-3 text-sm text-slate-700">

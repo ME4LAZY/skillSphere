@@ -2,7 +2,17 @@ import { Link } from 'react-router-dom'
 
 export function SkillCard({ skill }) {
   return (
-    <article className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white/70 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <article className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white/70 overflow-hidden shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      {skill.imageUrl && (
+        <div className="h-36 w-full overflow-hidden bg-slate-100">
+          <img
+            src={skill.imageUrl}
+            alt={skill.name}
+            className="h-full w-full object-cover"
+          />
+        </div>
+      )}
+      <div className="p-4">
       <div>
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -40,6 +50,7 @@ export function SkillCard({ skill }) {
         >
           View details →
         </Link>
+      </div>
       </div>
     </article>
   )

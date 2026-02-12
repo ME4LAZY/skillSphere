@@ -67,7 +67,17 @@ export function SkillDetail() {
         ← Back
       </button>
 
-      <div className="mt-4 rounded-2xl border border-slate-200 bg-white/80 p-5 shadow-sm sm:p-6">
+      <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white/80 shadow-sm">
+        {skill.imageUrl && (
+          <div className="h-56 w-full overflow-hidden bg-slate-100">
+            <img
+              src={skill.imageUrl}
+              alt={skill.name}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        )}
+        <div className="p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-primary-600">
@@ -130,6 +140,7 @@ export function SkillDetail() {
               understanding.
             </p>
           </div>
+        </div>
         </div>
       </div>
     </div>

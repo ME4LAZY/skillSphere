@@ -1,33 +1,26 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { NavLink } from 'react-router-dom'
-import { addPost, selectFeedPosts } from '../features/feed/feedSlice'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { selectFeedPosts } from '../features/feed/feedSlice'
+import { selectUser, logout } from '../features/auth/authSlice'
 
 const navLinkBase =
   'inline-flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors'
 
 export function Navbar({ onToggleSidebar }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false)
-  const [title, setTitle] = useState('')
-  const [skillsText, setSkillsText] = useState('Java, Python, Machine Learning')
-  const [bio, setBio] = useState('')
-  const [mediaUrl, setMediaUrl] = useState('')
-
   const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const user = useSelector(selectUser)
   const posts = useSelector(selectFeedPosts)
 
-  const profile = useMemo(
-    () => ({
-      name: 'Mallikarjun',
-      bio: 'Aspiring software engineer focused on building practical skills and shipping projects.',
-    }),
-    [],
-  )
+  const myPosts = posts.filter((p) => p.authorName === user?.name)
 
-  const myPosts = useMemo(
-    () => posts.filter((p) => p.authorName === profile.name),
-    [posts, profile.name],
-  )
+  const handleLogout = () => {
+    dispatch(logout())
+    navigate('/login')
+    setIsProfileOpen(false)
+  }
 
   return (
     <header className="border-b bg-white/70 backdrop-blur-sm">
@@ -91,7 +84,7 @@ export function Navbar({ onToggleSidebar }) {
               Skills
             </NavLink>
             <NavLink
-              to="/dashboard"
+              to="/create-post"
               className={({ isActive }) =>
                 [
                   navLinkBase,
@@ -101,7 +94,7 @@ export function Navbar({ onToggleSidebar }) {
                 ].join(' ')
               }
             >
-              Dashboard
+              Create Post
             </NavLink>
           </div>
 
@@ -111,26 +104,42 @@ export function Navbar({ onToggleSidebar }) {
               onClick={() => setIsProfileOpen((previous) => !previous)}
               className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1 shadow-sm transition hover:border-primary-300 hover:bg-primary-50"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 to-primary-700 text-xs font-semibold text-white">
-                {profile.name.slice(0, 1).toUpperCase()}
-              </span>
+              {user?.photoUrl ? (
+                <img
+                  src={user.photoUrl}
+                  alt={user.name}
+                  className="h-8 w-8 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 to-primary-700 text-xs font-semibold text-white">
+                  {user?.name?.slice(0, 1)?.toUpperCase() || 'U'}
+                </span>
+              )}
               <span className="hidden text-xs font-medium text-slate-700 sm:inline">
-                {profile.name}
+                {user?.name}
               </span>
             </button>
 
             {isProfileOpen && (
               <div className="absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-3 text-xs shadow-xl sm:w-80">
                 <div className="flex items-start gap-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 text-sm font-semibold text-white">
-                    {profile.name.slice(0, 1).toUpperCase()}
-                  </div>
+                  {user?.photoUrl ? (
+                    <img
+                      src={user.photoUrl}
+                      alt={user.name}
+                      className="h-10 w-10 rounded-xl object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 text-sm font-semibold text-white">
+                      {user?.name?.slice(0, 1)?.toUpperCase() || 'U'}
+                    </div>
+                  )}
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">
-                      {profile.name}
+                      {user?.name}
                     </p>
                     <p className="mt-1 text-xs text-slate-600">
-                      {profile.bio}
+                      {user?.email}
                     </p>
                   </div>
                 </div>
@@ -142,8 +151,7 @@ export function Navbar({ onToggleSidebar }) {
                   <div className="mt-1 max-h-40 space-y-1.5 overflow-y-auto pr-1">
                     {myPosts.length === 0 ? (
                       <p className="text-[11px] text-slate-500">
-                        You haven&apos;t added any posts yet from the home
-                        feed.
+                        You haven&apos;t added any posts yet.
                       </p>
                     ) : (
                       myPosts.map((post) => (
@@ -170,85 +178,15 @@ export function Navbar({ onToggleSidebar }) {
                   </div>
                 </div>
 
-                <form
-                  className="mt-3 grid gap-2 rounded-xl bg-slate-50 p-2"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    const skills = skillsText
-                      .split(',')
-                      .map((s) => s.trim())
-                      .filter(Boolean)
-                    dispatch(
-                      addPost({
-                        authorName: profile.name,
-                        title: title.trim() || 'Open to opportunities',
-                        bio: bio.trim() || profile.bio,
-                        skills,
-                        mediaUrl: mediaUrl.trim(),
-                      }),
-                    )
-                    setTitle('')
-                    setBio('')
-                    setMediaUrl('')
-                  }}
-                >
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    Create a post
-                  </p>
-                  <label className="grid gap-1">
-                    <span className="text-[11px] font-medium text-slate-600">
-                      Title
-                    </span>
-                    <input
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="e.g. Seeking Java Developer role"
-                      className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] text-slate-800 shadow-sm outline-none transition focus:border-primary-400"
-                    />
-                  </label>
-                  <label className="grid gap-1">
-                    <span className="text-[11px] font-medium text-slate-600">
-                      Skills (comma separated)
-                    </span>
-                    <input
-                      value={skillsText}
-                      onChange={(e) => setSkillsText(e.target.value)}
-                      placeholder="Java, Python, Machine Learning"
-                      className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] text-slate-800 shadow-sm outline-none transition focus:border-primary-400"
-                    />
-                  </label>
-                  <label className="grid gap-1">
-                    <span className="text-[11px] font-medium text-slate-600">
-                      Media link (image or video)
-                    </span>
-                    <input
-                      value={mediaUrl}
-                      onChange={(e) => setMediaUrl(e.target.value)}
-                      placeholder="https://… (optional)"
-                      className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] text-slate-800 shadow-sm outline-none transition focus:border-primary-400"
-                    />
-                  </label>
-                  <label className="grid gap-1">
-                    <span className="text-[11px] font-medium text-slate-600">
-                      Bio
-                    </span>
-                    <textarea
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      placeholder="Describe your strengths in 1–2 lines…"
-                      rows={2}
-                      className="resize-none rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] text-slate-800 shadow-sm outline-none transition focus:border-primary-400"
-                    />
-                  </label>
-                  <div className="flex items-center justify-end">
-                    <button
-                      type="submit"
-                      className="inline-flex items-center rounded-lg bg-primary-600 px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-primary-700"
-                    >
-                      Post
-                    </button>
-                  </div>
-                </form>
+                <div className="mt-3 border-t border-slate-200 pt-3">
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    Logout
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -257,4 +195,3 @@ export function Navbar({ onToggleSidebar }) {
     </header>
   )
 }
-
