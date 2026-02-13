@@ -1,20 +1,15 @@
 import { useState, useRef, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import {
-  sendMessage,
-  closeConversation,
-  selectConversation,
-  selectActiveConversation,
-} from '../features/chat/chatSlice'
+import { closeConversation, selectActiveConversation } from '../features/chat/chatSlice'
 import { selectUser } from '../features/auth/authSlice'
+import { getConversation, sendMessage as sendMessageApi } from '../api/client'
 
 export function ChatBox() {
   const dispatch = useDispatch()
   const user = useSelector(selectUser)
   const active = useSelector(selectActiveConversation)
-  const messages = useSelector(
-    selectConversation(user?.id || '', active?.userId || '')
-  )
+  const [messages, setMessages] = useState([])
+  const [loading, setLoading] = useState(false)
   const [input, setInput] = useState('')
   const listRef = useRef(null)
 
@@ -22,19 +17,34 @@ export function ChatBox() {
     listRef.current?.scrollTo(0, listRef.current.scrollHeight)
   }, [messages])
 
+  useEffect(() => {
+    if (!active?.userId || !user?.id) {
+      setMessages([])
+      return
+    }
+    setLoading(true)
+    getConversation(active.userId)
+      .then((res) => setMessages(res.data || []))
+      .catch(() => setMessages([]))
+      .finally(() => setLoading(false))
+  }, [active?.userId, user?.id])
+
   if (!active) return null
 
-  const handleSend = (e) => {
+  const handleSend = async (e) => {
     e.preventDefault()
     if (!input.trim() || !user?.id) return
-    dispatch(
-      sendMessage({
-        from: user.id,
-        to: active.userId,
-        text: input.trim(),
-      })
-    )
+    const text = input.trim()
     setInput('')
+    setMessages((prev) => [
+      ...prev,
+      { id: `temp-${Date.now()}`, from: user.id, to: active.userId, text, createdAt: Date.now() },
+    ])
+    try {
+      await sendMessageApi({ to: active.userId, text })
+    } catch {
+      setMessages((prev) => prev.filter((m) => !m.id?.startsWith('temp-')))
+    }
   }
 
   return (
@@ -73,13 +83,15 @@ export function ChatBox() {
         ref={listRef}
         className="flex-1 overflow-y-auto p-4 space-y-3"
       >
-        {messages.length === 0 ? (
+        {loading ? (
+          <p className="text-center text-xs text-slate-500 py-4">Loading…</p>
+        ) : messages.length === 0 ? (
           <p className="text-center text-xs text-slate-500 py-4">
             No messages yet. Say hello!
           </p>
         ) : (
           messages.map((m) => {
-            const isMe = m.from === user?.id
+            const isMe = String(m.from) === String(user?.id || user?._id)
             return (
               <div
                 key={m.id}

@@ -9,6 +9,8 @@ export function Register() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [bio, setBio] = useState('')
+  const [skillsText, setSkillsText] = useState('')
   const [photo, setPhoto] = useState(null)
   const [photoPreview, setPhotoPreview] = useState('')
   const [error, setError] = useState('')
@@ -46,12 +48,18 @@ export function Register() {
 
     const reader = new FileReader()
     reader.onload = () => {
+      const skills = skillsText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
       dispatch(
         register({
           name: name.trim(),
           email: email.trim(),
           password,
           photoUrl: reader.result,
+          bio: bio.trim(),
+          skills,
         })
       )
       navigate('/login')
@@ -104,6 +112,32 @@ export function Register() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Min 6 characters"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-primary-400"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-sm font-medium text-slate-700">
+              Short bio (optional)
+            </span>
+            <textarea
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Describe your background and what you are looking for…"
+              rows={2}
+              className="mt-1 w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-primary-400"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-sm font-medium text-slate-700">
+              Skills (comma separated, optional)
+            </span>
+            <input
+              type="text"
+              value={skillsText}
+              onChange={(e) => setSkillsText(e.target.value)}
+              placeholder="Java, Python, Machine Learning"
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-primary-400"
             />
           </label>

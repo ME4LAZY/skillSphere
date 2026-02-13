@@ -1,21 +1,30 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { useSelector } from 'react-redux'
+import { useSelector, useDispatch } from 'react-redux'
 import { Navbar } from './components/Navbar'
 import { Sidebar } from './components/Sidebar'
 import { ChatBox } from './components/ChatBox'
+import { Landing } from './pages/Landing'
 import { Home } from './pages/Home'
 import { Skills } from './pages/Skills'
 import { SkillDetail } from './pages/SkillDetail'
 import { CreatePost } from './pages/CreatePost'
-import { Register } from './pages/Register'
-import { Login } from './pages/Login'
+import { Profile } from './pages/Profile'
 import { NotFound } from './pages/NotFound'
-import { selectIsAuthenticated } from './features/auth/authSlice'
+import { selectIsAuthenticated, selectUser, fetchMe } from './features/auth/authSlice'
 
 function ProtectedLayout({ children }) {
   const isAuth = useSelector(selectIsAuthenticated)
-  if (!isAuth) return <Navigate to="/login" replace />
+  const user = useSelector(selectUser)
+  const dispatch = useDispatch()
+
+  useEffect(() => {
+    if (isAuth && localStorage.getItem('skillsphere_token') && !user?.name) {
+      dispatch(fetchMe())
+    }
+  }, [isAuth, dispatch, user?.name])
+
+  if (!isAuth) return <Navigate to="/" replace />
   return children
 }
 
@@ -37,23 +46,15 @@ function App() {
       <main className="flex-1">
         <Routes>
           <Route
-            path="/register"
-            element={
-              isAuth ? <Navigate to="/" replace /> : <Register />
-            }
-          />
-          <Route
-            path="/login"
-            element={
-              isAuth ? <Navigate to="/" replace /> : <Login />
-            }
-          />
-          <Route
             path="/"
             element={
-              <ProtectedLayout>
-                <Home />
-              </ProtectedLayout>
+              isAuth ? (
+                <ProtectedLayout>
+                  <Home />
+                </ProtectedLayout>
+              ) : (
+                <Landing />
+              )
             }
           />
           <Route
@@ -80,6 +81,14 @@ function App() {
               </ProtectedLayout>
             }
           />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedLayout>
+                <Profile />
+              </ProtectedLayout>
+            }
+          />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
@@ -87,7 +96,7 @@ function App() {
       {isAuth && (
         <footer className="border-t bg-white/70">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 text-xs text-slate-500">
-            <p>SkillSphere · React · React Router · Redux Toolkit</p>
+            <p>SkillSphere · React · MongoDB · Full Stack</p>
             <p>Tailwind CSS · Vite</p>
           </div>
         </footer>

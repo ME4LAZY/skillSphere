@@ -1,4 +1,5 @@
-import { createSlice } from '@reduxjs/toolkit'
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
+import { getMe, updateProfile as updateProfileApi } from '../../api/client'
 
 const loadUser = () => {
   try {
@@ -15,81 +16,63 @@ const saveUser = (user) => {
   } catch {}
 }
 
-const loadUsers = () => {
-  try {
-    const saved = localStorage.getItem('skillsphere_users')
-    if (saved) return JSON.parse(saved)
-  } catch {}
-  return []
-}
-
-const saveUsers = (users) => {
-  try {
-    localStorage.setItem('skillsphere_users', JSON.stringify(users))
-  } catch {}
-}
-
 const initialState = {
   user: loadUser(),
-  users: loadUsers(),
+  status: 'idle',
+  error: null,
 }
+
+export const fetchMe = createAsyncThunk('auth/fetchMe', async (_, { rejectWithValue }) => {
+  try {
+    const { data } = await getMe()
+    return data
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || 'Failed to fetch user')
+  }
+})
+
+export const updateProfile = createAsyncThunk(
+  'auth/updateProfile',
+  async (payload, { rejectWithValue }) => {
+    try {
+      const { data } = await updateProfileApi(payload)
+      return data
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || 'Failed to update')
+    }
+  }
+)
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    register(state, action) {
-      const { name, email, password, photoUrl } = action.payload
-      const exists = state.users.some((u) => u.email === email)
-      if (exists) return state
-      const user = {
-        id: `u${Date.now()}`,
-        name,
-        email,
-        password,
-        photoUrl: photoUrl || '',
-      }
-      state.users.push(user)
-      saveUsers(state.users)
-      return state
-    },
-    login(state, action) {
-      const { email, password } = action.payload
-      const user = state.users.find(
-        (u) => u.email === email && u.password === password
-      )
-      if (user) {
-        state.user = {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          photoUrl: user.photoUrl,
-        }
-        saveUser(state.user)
-      }
-      return state
+    setAuth(state, action) {
+      state.user = action.payload
+      saveUser(action.payload)
     },
     logout(state) {
       state.user = null
+      localStorage.removeItem('skillsphere_token')
       saveUser(null)
-      return state
     },
-    updateUserPhoto(state, action) {
-      if (state.user) {
-        state.user.photoUrl = action.payload
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchMe.fulfilled, (state, action) => {
+        state.user = { ...action.payload, id: action.payload._id }
         saveUser(state.user)
-        const u = state.users.find((x) => x.id === state.user.id)
-        if (u) u.photoUrl = action.payload
-        saveUsers(state.users)
-      }
-      return state
-    },
+      })
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        const u = action.payload
+        state.user = { ...state.user, ...u, id: u.id || u._id || state.user?.id }
+        saveUser(state.user)
+      })
   },
 })
 
-export const { register, login, logout, updateUserPhoto } = authSlice.actions
+export const { setAuth, logout } = authSlice.actions
 export const selectUser = (state) => state.auth.user
-export const selectUsers = (state) => state.auth.users
 export const selectIsAuthenticated = (state) => !!state.auth.user
 
 export default authSlice.reducer

@@ -14,7 +14,7 @@ export function Navbar({ onToggleSidebar }) {
   const user = useSelector(selectUser)
   const posts = useSelector(selectFeedPosts)
 
-  const myPosts = posts.filter((p) => p.authorName === user?.name)
+  const myPosts = posts.filter((p) => String(p.authorId) === String(user?.id || user?._id))
 
   const handleLogout = () => {
     dispatch(logout())
@@ -84,6 +84,19 @@ export function Navbar({ onToggleSidebar }) {
               Skills
             </NavLink>
             <NavLink
+              to="/profile"
+              className={({ isActive }) =>
+                [
+                  navLinkBase,
+                  isActive
+                    ? 'bg-primary-50 text-primary-700'
+                    : 'text-slate-600 hover:bg-slate-100',
+                ].join(' ')
+              }
+            >
+              Profile
+            </NavLink>
+            <NavLink
               to="/create-post"
               className={({ isActive }) =>
                 [
@@ -141,6 +154,23 @@ export function Navbar({ onToggleSidebar }) {
                     <p className="mt-1 text-xs text-slate-600">
                       {user?.email}
                     </p>
+                    {user?.skills?.length ? (
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {user.skills.map((skill) => (
+                          <span
+                            key={skill}
+                            className="inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                    {user?.bio ? (
+                      <p className="mt-1 text-xs text-slate-600">
+                        {user.bio}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
 

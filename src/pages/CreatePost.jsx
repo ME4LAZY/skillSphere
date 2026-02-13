@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { addPost } from '../features/feed/feedSlice'
+import { createPost } from '../features/feed/feedSlice'
 import { selectUser } from '../features/auth/authSlice'
 
 export function CreatePost() {
@@ -55,10 +55,7 @@ export function CreatePost() {
     }
 
     dispatch(
-      addPost({
-        authorId: user?.id || '',
-        authorName: user?.name || 'User',
-        authorPhotoUrl: user?.photoUrl || '',
+      createPost({
         title: title.trim() || 'Open to opportunities',
         bio: bio.trim() || '',
         skills,

@@ -1,7 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { selectFeedPosts, toggleHrLike } from '../features/feed/feedSlice'
+import {
+  selectFeedPosts,
+  selectFeedStatus,
+  fetchPosts,
+  toggleHrLike,
+  updatePost,
+  deletePost,
+} from '../features/feed/feedSlice'
 import { setActiveConversation } from '../features/chat/chatSlice'
+import { selectUser } from '../features/auth/authSlice'
 
 const TECHNICAL_SKILLS = [
   'Java',
@@ -20,8 +28,18 @@ const CREATIVE_SKILLS = ['Photography', 'Editing', 'Arts', 'Animation']
 export function Home() {
   const dispatch = useDispatch()
   const posts = useSelector(selectFeedPosts)
+  const feedStatus = useSelector(selectFeedStatus)
+  const user = useSelector(selectUser)
+
+  useEffect(() => {
+    dispatch(fetchPosts())
+  }, [dispatch])
 
   const [search, setSearch] = useState('')
+  const [editingId, setEditingId] = useState(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editSkillsText, setEditSkillsText] = useState('')
+  const [editBio, setEditBio] = useState('')
 
   const visiblePosts = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -122,12 +140,43 @@ export function Home() {
                         }
                       }
 
-                      const showImage = !!mediaUrl && (isImageFromType || isImageByUrl)
+                      const showImage =
+                        !!mediaUrl && (isImageFromType || isImageByUrl)
                       const showVideo = !!mediaUrl && isVideoFromType
+
+                      const isMine =
+                        user && post.authorId && String(post.authorId) === String(user.id || user._id)
+                      const createdAtText = post.createdAt
+                        ? new Date(post.createdAt).toLocaleString()
+                        : ''
+
+                      const startEdit = () => {
+                        setEditingId(post.id || post._id)
+                        setEditTitle(post.title || '')
+                        setEditBio(post.bio || '')
+                        setEditSkillsText((post.skills || []).join(', '))
+                      }
+
+                      const handleUpdate = (e) => {
+                        e.preventDefault()
+                        const skills = editSkillsText
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean)
+                        dispatch(
+                          updatePost({
+                            id: post.id || post._id,
+                            title: editTitle,
+                            bio: editBio,
+                            skills,
+                          }),
+                        )
+                        setEditingId(null)
+                      }
 
                       return (
                         <article
-                          key={post.id}
+                          key={post.id || post._id}
                           className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
                         >
                           {showImage && (
@@ -158,6 +207,11 @@ export function Home() {
                               <p className="mt-1 text-xs text-slate-500">
                                 Posted by {post.authorName}
                               </p>
+                              {createdAtText && (
+                                <p className="mt-0.5 text-[11px] text-slate-400">
+                                  Uploaded: {createdAtText}
+                                </p>
+                              )}
                             </div>
                             <div className="flex items-center gap-2">
                               <button
@@ -168,7 +222,7 @@ export function Home() {
                                       userId: post.authorId || post.authorName,
                                       userName: post.authorName,
                                       userPhoto: post.authorPhotoUrl || '',
-                                    })
+                                    }),
                                   )
                                 }
                                 className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
@@ -177,7 +231,7 @@ export function Home() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => dispatch(toggleHrLike(post.id))}
+                                onClick={() => dispatch(toggleHrLike(post.id || post._id))}
                                 className={[
                                   'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold shadow-sm transition',
                                   post.likedByHr
@@ -190,6 +244,24 @@ export function Home() {
                                   {post.likes}
                                 </span>
                               </button>
+                              {isMine && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={startEdit}
+                                    className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => dispatch(deletePost(post.id || post._id))}
+                                    className="inline-flex items-center rounded-full border border-red-200 bg-white px-3 py-1 text-xs font-semibold text-red-600 shadow-sm transition hover:bg-red-50"
+                                  >
+                                    Delete
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </div>
 
@@ -210,6 +282,65 @@ export function Home() {
                             </div>
                           ) : null}
 
+                          {isMine && editingId === (post.id || post._id) && (
+                            <form
+                              onSubmit={handleUpdate}
+                              className="mt-4 space-y-2 rounded-lg bg-slate-50 p-3 text-xs"
+                            >
+                              <p className="font-semibold text-slate-800">
+                                Edit your post
+                              </p>
+                              <label className="block">
+                                <span className="text-[11px] font-medium text-slate-700">
+                                  Title
+                                </span>
+                                <input
+                                  value={editTitle}
+                                  onChange={(e) => setEditTitle(e.target.value)}
+                                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 outline-none transition focus:border-primary-400"
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="text-[11px] font-medium text-slate-700">
+                                  Skills (comma separated)
+                                </span>
+                                <input
+                                  value={editSkillsText}
+                                  onChange={(e) =>
+                                    setEditSkillsText(e.target.value)
+                                  }
+                                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 outline-none transition focus:border-primary-400"
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="text-[11px] font-medium text-slate-700">
+                                  Bio
+                                </span>
+                                <textarea
+                                  value={editBio}
+                                  onChange={(e) => setEditBio(e.target.value)}
+                                  rows={2}
+                                  className="mt-1 w-full resize-none rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 outline-none transition focus:border-primary-400"
+                                />
+                              </label>
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingId(null)}
+                                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="submit"
+                                  className="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-700"
+                                >
+                                  Save
+                                </button>
+                              </div>
+                            </form>
+                          )}
+
                           {mediaUrl && !showImage && !showVideo && (
                             <div className="mt-3">
                               <a
@@ -229,7 +360,9 @@ export function Home() {
                 </section>
               )
             })}
-            {visiblePosts.length === 0 ? (
+            {feedStatus === 'loading' ? (
+              <p className="text-sm text-slate-600">Loading posts…</p>
+            ) : visiblePosts.length === 0 ? (
               <p className="text-sm text-slate-600">No posts found.</p>
             ) : null}
           </div>

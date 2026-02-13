@@ -9,7 +9,7 @@ import {
 } from '../features/skills/skillsSlice'
 import { setActiveConversation } from '../features/chat/chatSlice'
 import { SkillCard } from '../components/SkillCard'
-import { HR_PROFILES } from '../data/hrProfiles'
+import { getHRProfiles } from '../api/client'
 
 export function Skills() {
   const dispatch = useDispatch()
@@ -18,6 +18,7 @@ export function Skills() {
   const status = useSelector(selectSkillsStatus)
   const error = useSelector(selectSkillsError)
   const [query, setQuery] = useState('')
+  const [hrProfiles, setHrProfiles] = useState([])
 
   const focus = (searchParams.get('focus') || '').trim()
   const showHrProfiles = focus.toLowerCase() === 'hrs'
@@ -27,6 +28,14 @@ export function Skills() {
       dispatch(fetchSkills())
     }
   }, [dispatch, status, showHrProfiles])
+
+  useEffect(() => {
+    if (showHrProfiles) {
+      getHRProfiles()
+        .then((res) => setHrProfiles(res.data || []))
+        .catch(() => setHrProfiles([]))
+    }
+  }, [showHrProfiles])
 
   const visibleSkills = useMemo(() => {
     if (showHrProfiles) return []
@@ -50,7 +59,7 @@ export function Skills() {
   const visibleHrProfiles = useMemo(() => {
     if (!showHrProfiles) return []
     const q = query.trim().toLowerCase()
-    return HR_PROFILES.filter((hr) => {
+    return hrProfiles.filter((hr) => {
       const hay = [
         hr.name,
         hr.company,
@@ -62,12 +71,12 @@ export function Skills() {
         .toLowerCase()
       return !q || hay.includes(q)
     })
-  }, [showHrProfiles, query])
+  }, [showHrProfiles, query, hrProfiles])
 
   const openChat = (hr) => {
     dispatch(
       setActiveConversation({
-        userId: hr.id,
+        userId: hr.id || hr._id,
         userName: hr.name,
         userPhoto: hr.photoUrl,
       })

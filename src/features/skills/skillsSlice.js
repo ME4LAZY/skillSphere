@@ -1,19 +1,18 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
-import { fetchSkills as fetchSkillsApi } from '../../api/client'
+import { getSkills } from '../../api/client'
 
-export const fetchSkills = createAsyncThunk('skills/fetchSkills', async () => {
-  const skills = await fetchSkillsApi()
-  return skills
+export const fetchSkills = createAsyncThunk('skills/fetchSkills', async (_, { rejectWithValue }) => {
+  try {
+    const { data } = await getSkills()
+    return Array.isArray(data) ? data.map((s) => ({ ...s, id: s.id || s._id })) : []
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || 'Failed to fetch skills')
+  }
 })
 
 const skillsSlice = createSlice({
   name: 'skills',
-  initialState: {
-    items: [],
-    status: 'idle',
-    error: null,
-    selectedSkillId: null,
-  },
+  initialState: { items: [], status: 'idle', error: null, selectedSkillId: null },
   reducers: {
     selectSkill(state, action) {
       state.selectedSkillId = action.payload
@@ -31,20 +30,18 @@ const skillsSlice = createSlice({
       })
       .addCase(fetchSkills.rejected, (state, action) => {
         state.status = 'failed'
-        state.error = action.error.message || 'Failed to load skills'
+        state.error = action.payload
       })
   },
 })
 
 export const { selectSkill } = skillsSlice.actions
-
 export const selectAllSkills = (state) => state.skills.items
 export const selectSkillsStatus = (state) => state.skills.status
 export const selectSkillsError = (state) => state.skills.error
 export const selectSelectedSkill = (state) => {
   const { items, selectedSkillId } = state.skills
-  return items.find((s) => s.id === Number(selectedSkillId)) || null
+  return items.find((s) => String(s.id) === String(selectedSkillId)) || null
 }
 
 export default skillsSlice.reducer
-
