@@ -1,9 +1,6 @@
 import express from 'express'
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
-import OtpVerification from '../models/OtpVerification.js'
-import { generateOTP, getExpiryMinutes } from '../utils/otp.js'
-import { sendOTPEmail } from '../utils/email.js'
 
 const router = express.Router()
 
@@ -15,83 +12,74 @@ function signToken(userId) {
   )
 }
 
-router.post('/request-otp', async (req, res) => {
+// Register with email + password
+router.post('/register', async (req, res) => {
   try {
-    const { email, phone, name, password, photoUrl, bio, skills } = req.body
+    const { name, email, password, phone, photoUrl, bio, skills } = req.body
+
     const emailVal = (email || '').trim().toLowerCase()
-    if (!emailVal) {
-      return res.status(400).json({ message: 'Email is required' })
+    if (!name || !emailVal || !password) {
+      return res.status(400).json({ message: 'Name, email and password are required' })
     }
 
-    const otp = generateOTP(6)
-    const expiresAt = getExpiryMinutes(5)
+    const existing = await User.findOne({ email: emailVal })
+    if (existing) {
+      return res.status(400).json({ message: 'Email is already registered' })
+    }
 
-    await OtpVerification.deleteMany({ email: emailVal })
-    await OtpVerification.create({
+    const user = await User.create({
+      name: name.trim(),
       email: emailVal,
       phone: (phone || '').trim() || undefined,
-      otp,
-      expiresAt,
-      pendingUserData: name ? { name, phone: (phone || '').trim(), password, photoUrl, bio, skills: Array.isArray(skills) ? skills : [] } : undefined,
+      password,
+      photoUrl: photoUrl || '',
+      bio: bio || '',
+      skills: Array.isArray(skills) ? skills : [],
+      isVerified: true,
     })
 
-    await sendOTPEmail(emailVal, otp)
+    const token = signToken(user._id.toString())
+    const u = user.toObject()
+    delete u.password
 
-    res.json({ message: 'OTP sent to your email', email: emailVal })
+    res.status(201).json({
+      token,
+      user: {
+        ...u,
+        id: user._id.toString(),
+        _id: user._id.toString(),
+      },
+    })
   } catch (err) {
     console.error(err)
-    res.status(500).json({ message: err.message || 'Failed to send OTP' })
+    res.status(500).json({ message: err.message || 'Registration failed' })
   }
 })
 
-router.post('/verify-otp', async (req, res) => {
+// Login with email + password
+router.post('/login', async (req, res) => {
   try {
-    const { email, otp } = req.body
+    const { email, password } = req.body
     const emailVal = (email || '').trim().toLowerCase()
-    if (!emailVal || !otp) {
-      return res.status(400).json({ message: 'Email and OTP are required' })
+
+    if (!emailVal || !password) {
+      return res.status(400).json({ message: 'Email and password are required' })
     }
 
-    const record = await OtpVerification.findOne({
-      email: emailVal,
-      otp: String(otp).trim(),
-      expiresAt: { $gt: new Date() },
-    }).sort({ createdAt: -1 })
-
-    if (!record) {
-      return res.status(400).json({ message: 'Invalid or expired OTP' })
+    const user = await User.findOne({ email: emailVal })
+    if (!user || !user.password) {
+      return res.status(400).json({ message: 'Invalid email or password' })
     }
 
-    let user = await User.findOne({ email: emailVal })
-    const pending = record.pendingUserData
-
-    if (!user) {
-      if (!pending?.name) {
-        return res.status(400).json({ message: 'Signup data missing. Request OTP again with name and other details.' })
-      }
-      user = await User.create({
-        name: pending.name,
-        email: emailVal,
-        phone: pending.phone || undefined,
-        password: pending.password || undefined,
-        photoUrl: pending.photoUrl || '',
-        bio: pending.bio || '',
-        skills: pending.skills || [],
-        isVerified: true,
-      })
-    } else {
-      user.isVerified = true
-      await user.save({ validateBeforeSave: false })
+    const isMatch = await user.comparePassword(password)
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Invalid email or password' })
     }
-
-    await OtpVerification.deleteMany({ email: emailVal })
 
     const token = signToken(user._id.toString())
-    const userObj = user.toObject ? user.toObject() : user
-    delete userObj.password
-
-    const u = user.toObject ? user.toObject() : user
+    const u = user.toObject()
     delete u.password
+
     res.json({
       token,
       user: {
@@ -102,7 +90,7 @@ router.post('/verify-otp', async (req, res) => {
     })
   } catch (err) {
     console.error(err)
-    res.status(500).json({ message: err.message || 'Verification failed' })
+    res.status(500).json({ message: err.message || 'Login failed' })
   }
 })
 

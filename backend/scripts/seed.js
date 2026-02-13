@@ -1,5 +1,7 @@
 import Skill from '../models/Skill.js'
 import HRProfile from '../models/HRProfile.js'
+import Post from '../models/Post.js'
+import User from '../models/User.js'
 
 const SKILLS = [
   { name: 'Java Backend Development', role: 'Backend Developer', level: 'Advanced', category: 'Technical', description: 'Building REST APIs, microservices and enterprise applications using Java and Spring Boot.', imageUrl: 'https://images.pexels.com/photos/1181675/pexels-photo-1181675.jpeg', tags: ['Java', 'Spring Boot', 'Cloud Computing'] },
@@ -31,5 +33,48 @@ export async function seedData() {
   if (hrCount === 0) {
     await HRProfile.insertMany(HR_PROFILES)
     console.log('Seeded HR profiles')
+  }
+  const postCount = await Post.countDocuments()
+  if (postCount === 0) {
+    const author = await User.findOne()
+    if (author) {
+      const demoPosts = [
+        {
+          title: 'Java backend developer open to roles',
+          bio: 'Experienced in building REST APIs with Spring Boot and working on microservices in cloud environments.',
+          skills: ['Java', 'Spring Boot', 'Cloud Computing'],
+          mediaUrl: SKILLS[0]?.imageUrl || '',
+          mediaType: 'image',
+        },
+        {
+          title: 'Machine learning engineer looking for ML projects',
+          bio: 'Hands-on with Python, scikit-learn and basic deep learning. Interested in real-world ML problems.',
+          skills: ['Python', 'Machine Learning', 'Artificial Intelligence'],
+          mediaUrl: SKILLS[2]?.imageUrl || '',
+          mediaType: 'image',
+        },
+        {
+          title: 'Creative editor and photographer',
+          bio: 'Skilled in product photography and video editing. Looking for roles in creative teams.',
+          skills: ['Photography', 'Editing'],
+          mediaUrl: SKILLS[6]?.imageUrl || '',
+          mediaType: 'image',
+        },
+      ]
+
+      await Post.insertMany(
+        demoPosts.map((p) => ({
+          ...p,
+          authorId: author._id,
+          authorName: author.name || 'Demo User',
+          authorPhotoUrl: author.photoUrl || '',
+          authorEmail: author.email || '',
+          authorPhone: author.phone || '',
+        })),
+      )
+      console.log('Seeded demo posts')
+    } else {
+      console.log('No users found; skipping demo posts seeding')
+    }
   }
 }

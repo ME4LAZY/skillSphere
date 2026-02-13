@@ -10,6 +10,8 @@ import { Skills } from './pages/Skills'
 import { SkillDetail } from './pages/SkillDetail'
 import { CreatePost } from './pages/CreatePost'
 import { Profile } from './pages/Profile'
+import { Notifications } from './pages/Notifications'
+import { PostDetail } from './pages/PostDetail'
 import { NotFound } from './pages/NotFound'
 import { selectIsAuthenticated, selectUser, fetchMe } from './features/auth/authSlice'
 
@@ -86,6 +88,22 @@ function App() {
             element={
               <ProtectedLayout>
                 <Profile />
+              </ProtectedLayout>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedLayout>
+                <Notifications />
+              </ProtectedLayout>
+            }
+          />
+          <Route
+            path="/posts/:id"
+            element={
+              <ProtectedLayout>
+                <PostDetail />
               </ProtectedLayout>
             }
           />

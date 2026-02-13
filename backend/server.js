@@ -8,6 +8,7 @@ import postsRoutes from './routes/posts.js'
 import skillsRoutes from './routes/skills.js'
 import hrProfilesRoutes from './routes/hrProfiles.js'
 import messagesRoutes from './routes/messages.js'
+import notificationsRoutes from './routes/notifications.js'
 import { seedData } from './scripts/seed.js'
 
 await connectDB()
@@ -30,6 +31,7 @@ app.use('/api/posts', postsRoutes)
 app.use('/api/skills', skillsRoutes)
 app.use('/api/hr-profiles', hrProfilesRoutes)
 app.use('/api/messages', messagesRoutes)
+app.use('/api/notifications', notificationsRoutes)
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' })

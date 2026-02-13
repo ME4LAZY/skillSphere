@@ -1,5 +1,6 @@
 import express from 'express'
 import Message from '../models/Message.js'
+import Notification from '../models/Notification.js'
 import { protect } from '../middleware/auth.js'
 
 const router = express.Router()
@@ -41,6 +42,22 @@ router.post('/send', protect, async (req, res) => {
       to: String(to),
       text: text.trim(),
     })
+    // Create notification for recipient
+    try {
+      await Notification.create({
+        userId: to,
+        type: 'message',
+        message: `${req.user.name || 'Someone'} sent you a message`,
+        meta: {
+          fromId: req.user._id.toString(),
+          fromName: req.user.name || '',
+        },
+      })
+    } catch (e) {
+      // Notification failure should not break messaging
+      // eslint-disable-next-line no-console
+      console.error(e)
+    }
     res.status(201).json({
       id: msg._id.toString(),
       from: msg.from?.toString(),

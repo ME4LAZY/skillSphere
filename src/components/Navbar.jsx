@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { selectFeedPosts } from '../features/feed/feedSlice'
 import { selectUser, logout } from '../features/auth/authSlice'
+import { selectUnreadCount } from '../features/notifications/notificationsSlice'
 
 const navLinkBase =
   'inline-flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors'
@@ -13,6 +14,7 @@ export function Navbar({ onToggleSidebar }) {
   const navigate = useNavigate()
   const user = useSelector(selectUser)
   const posts = useSelector(selectFeedPosts)
+  const unreadNotifications = useSelector(selectUnreadCount)
 
   const myPosts = posts.filter((p) => String(p.authorId) === String(user?.id || user?._id))
 
@@ -55,7 +57,7 @@ export function Navbar({ onToggleSidebar }) {
         </div>
 
         <div className="flex items-center gap-3 text-sm">
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="flex items-center gap-2">
             <NavLink
               to="/"
               end
@@ -108,6 +110,26 @@ export function Navbar({ onToggleSidebar }) {
               }
             >
               Create Post
+            </NavLink>
+            <NavLink
+              to="/notifications"
+              className={({ isActive }) =>
+                [
+                  navLinkBase,
+                  isActive
+                    ? 'bg-primary-50 text-primary-700'
+                    : 'text-slate-600 hover:bg-slate-100',
+                ].join(' ')
+              }
+            >
+              <span className="flex items-center gap-1.5">
+                <span>Notifications</span>
+                {unreadNotifications > 0 && (
+                  <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-primary-600 px-1 text-[11px] font-semibold text-white">
+                    {unreadNotifications}
+                  </span>
+                )}
+              </span>
             </NavLink>
           </div>
 

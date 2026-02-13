@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
@@ -8,6 +8,13 @@ import {
   selectSkill,
   selectSkillsStatus,
 } from '../features/skills/skillsSlice'
+import {
+  fetchPosts,
+  selectFeedPosts,
+  selectFeedStatus,
+} from '../features/feed/feedSlice'
+import { selectUser } from '../features/auth/authSlice'
+import { setActiveConversation } from '../features/chat/chatSlice'
 
 export function SkillDetail() {
   const { id } = useParams()
@@ -17,6 +24,9 @@ export function SkillDetail() {
   const skills = useSelector(selectAllSkills)
   const status = useSelector(selectSkillsStatus)
   const selectedSkill = useSelector(selectSelectedSkill)
+  const posts = useSelector(selectFeedPosts)
+  const feedStatus = useSelector(selectFeedStatus)
+  const currentUser = useSelector(selectUser)
 
   useEffect(() => {
     if (status === 'idle') {
@@ -25,14 +35,30 @@ export function SkillDetail() {
   }, [dispatch, status])
 
   useEffect(() => {
+    if (feedStatus === 'idle') {
+      dispatch(fetchPosts())
+    }
+  }, [dispatch, feedStatus])
+
+  useEffect(() => {
     if (!id) return
-    dispatch(selectSkill(Number(id)))
+    dispatch(selectSkill(id))
   }, [dispatch, id])
 
   const skill =
     selectedSkill ||
-    skills.find((s) => s.id === Number(id)) ||
+    skills.find((s) => String(s.id) === String(id)) ||
     (status === 'succeeded' ? null : undefined)
+
+  const relatedPosts = useMemo(() => {
+    if (!skill) return []
+    const nameLower = (skill.name || '').toLowerCase()
+    const tagSet = new Set((skill.tags || []).map((t) => t.toLowerCase()))
+    return posts.filter((post) => {
+      const skillNames = (post.skills || []).map((s) => s.toLowerCase())
+      return skillNames.some((s) => s === nameLower || tagSet.has(s))
+    })
+  }, [skill, posts])
 
   if (status === 'loading' || status === 'idle') {
     return (
@@ -118,29 +144,108 @@ export function SkillDetail() {
           </div>
         ) : null}
 
-        <div className="mt-6 grid gap-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-600 sm:grid-cols-3 sm:text-sm">
-          <div>
-            <p className="font-semibold text-slate-900">Next step</p>
-            <p className="mt-1">
-              Define what &quot;advanced&quot; means for this skill and list 3–5
-              measurable outcomes.
+        <section className="mt-8 border-t border-slate-200 pt-6">
+          <h2 className="text-sm font-semibold text-slate-900">
+            Posts for this skill
+          </h2>
+          {feedStatus === 'loading' && (
+            <p className="mt-2 text-sm text-slate-600">Loading posts…</p>
+          )}
+          {feedStatus === 'succeeded' && relatedPosts.length === 0 && (
+            <p className="mt-2 text-sm text-slate-600">
+              No posts found matching this skill yet.
             </p>
-          </div>
-          <div>
-            <p className="font-semibold text-slate-900">Practice</p>
-            <p className="mt-1">
-              Schedule a weekly session to deliberately practice this skill with
-              real-world scenarios.
-            </p>
-          </div>
-          <div>
-            <p className="font-semibold text-slate-900">Share</p>
-            <p className="mt-1">
-              Teach a teammate something new in this area to reinforce your own
-              understanding.
-            </p>
-          </div>
-        </div>
+          )}
+          {relatedPosts.length > 0 && (
+            <div className="mt-4 space-y-3">
+              {relatedPosts.map((post) => {
+                const createdAtText = post.createdAt
+                  ? new Date(post.createdAt).toLocaleString()
+                  : ''
+                const isMine =
+                  currentUser &&
+                  post.authorId &&
+                  String(post.authorId) ===
+                    String(currentUser.id || currentUser._id)
+
+                return (
+                  <article
+                    key={post.id || post._id}
+                    className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">
+                          {post.title}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Posted by {post.authorName}
+                          {isMine && (
+                            <span className="ml-1 text-[11px] text-slate-400">
+                              (You)
+                            </span>
+                          )}
+                        </p>
+                        {post.authorEmail && (
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            Email: <span className="font-medium">{post.authorEmail}</span>
+                          </p>
+                        )}
+                        {post.authorPhone && (
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            Phone: <span className="font-medium">{post.authorPhone}</span>
+                          </p>
+                        )}
+                        {createdAtText && (
+                          <p className="mt-0.5 text-[11px] text-slate-400">
+                            Uploaded: {createdAtText}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            dispatch(
+                              setActiveConversation({
+                                userId: post.authorId || post.authorName,
+                                userName: post.authorName,
+                                userPhoto: post.authorPhotoUrl || '',
+                              }),
+                            )
+                          }
+                          className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        >
+                          Chat
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/posts/${post.id || post._id}`)}
+                          className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+                        >
+                          View post
+                        </button>
+                      </div>
+                    </div>
+
+                    {post.skills?.length ? (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {post.skills.map((s) => (
+                          <span
+                            key={s}
+                            className="inline-flex items-center rounded-full bg-primary-50 px-2.5 py-0.5 text-[11px] font-medium text-primary-700"
+                          >
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
         </div>
       </div>
     </div>

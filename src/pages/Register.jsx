@@ -117,9 +117,7 @@ export function Register() {
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">
-              Short bio (optional)
-            </span>
+            <span className="text-sm font-medium text-slate-700">Short bio</span>
             <textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}
@@ -130,9 +128,7 @@ export function Register() {
           </label>
 
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">
-              Skills (comma separated, optional)
-            </span>
+            <span className="text-sm font-medium text-slate-700">Skills (comma separated)</span>
             <input
               type="text"
               value={skillsText}

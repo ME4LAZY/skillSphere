@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
 import {
   selectFeedPosts,
   selectFeedStatus,
@@ -27,6 +28,7 @@ const CREATIVE_SKILLS = ['Photography', 'Editing', 'Arts', 'Animation']
 
 export function Home() {
   const dispatch = useDispatch()
+  const navigate = useNavigate()
   const posts = useSelector(selectFeedPosts)
   const feedStatus = useSelector(selectFeedStatus)
   const user = useSelector(selectUser)
@@ -56,31 +58,6 @@ export function Home() {
       return hay.includes(q)
     })
   }, [posts, search])
-  const groupedPosts = useMemo(() => {
-    const groups = {
-      Technical: [],
-      Creative: [],
-      Hrs: [],
-    }
-
-    visiblePosts.forEach((post) => {
-      const skillsLower = (post.skills || []).map((s) => s.toLowerCase())
-      const isCreative = skillsLower.some((s) =>
-        CREATIVE_SKILLS.some((c) => c.toLowerCase() === s),
-      )
-      const isHrs = skillsLower.includes('hrs') || skillsLower.includes('hr')
-      const isTechnical = skillsLower.some((s) =>
-        TECHNICAL_SKILLS.some((t) => t.toLowerCase() === s),
-      )
-
-      if (isCreative) groups.Creative.push(post)
-      if (isHrs) groups.Hrs.push(post)
-      if (isTechnical || (!isCreative && !isHrs)) groups.Technical.push(post)
-    })
-
-    return groups
-  }, [visiblePosts])
-
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
       <section className="space-y-4">
@@ -110,18 +87,8 @@ export function Home() {
             />
           </div>
 
-          <div className="mt-4 space-y-4">
-            {['Technical', 'Creative', 'Hrs'].map((category) => {
-              const postsInCategory = groupedPosts[category] || []
-              if (postsInCategory.length === 0) return null
-
-              return (
-                <section key={category} className="space-y-3">
-                  <h3 className="text-sm font-semibold text-slate-800">
-                    {category}
-                  </h3>
-                  <div className="space-y-3">
-                    {postsInCategory.map((post) => {
+          <div className="mt-4 space-y-3">
+            {visiblePosts.map((post) => {
                       const mediaUrl = (post.mediaUrl || '').trim()
                       const mediaType = (post.mediaType || '').toLowerCase()
 
@@ -262,6 +229,13 @@ export function Home() {
                                   </button>
                                 </>
                               )}
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/posts/${post.id || post._id}`)}
+                                className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+                              >
+                                View details
+                              </button>
                             </div>
                           </div>
 
@@ -356,10 +330,6 @@ export function Home() {
                         </article>
                       )
                     })}
-                  </div>
-                </section>
-              )
-            })}
             {feedStatus === 'loading' ? (
               <p className="text-sm text-slate-600">Loading posts…</p>
             ) : visiblePosts.length === 0 ? (

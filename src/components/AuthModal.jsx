@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDispatch } from 'react-redux'
-import { requestOtp, verifyOtp } from '../api/client'
+import { register as registerApi, login as loginApi } from '../api/client'
 import { setAuth } from '../features/auth/authSlice'
 
 const tabs = [
@@ -11,7 +11,6 @@ const tabs = [
 export function AuthModal({ onClose, onSuccess }) {
   const dispatch = useDispatch()
   const [tab, setTab] = useState('login')
-  const [step, setStep] = useState('form') // form | otp
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -23,7 +22,6 @@ export function AuthModal({ onClose, onSuccess }) {
   const [photoPreview, setPhotoPreview] = useState('')
   const [bio, setBio] = useState('')
   const [skillsText, setSkillsText] = useState('')
-  const [otp, setOtp] = useState('')
 
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0]
@@ -35,20 +33,31 @@ export function AuthModal({ onClose, onSuccess }) {
     }
   }
 
-  const handleRequestOtp = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+
     const emailVal = email.trim().toLowerCase()
     if (!emailVal) {
       setError('Email is required')
       return
     }
+
+    if (!password) {
+      setError('Password is required')
+      return
+    }
+
     setLoading(true)
     try {
-      const payload = { email: emailVal }
       if (tab === 'signup') {
         if (!name.trim()) {
           setError('Name is required for sign up')
+          setLoading(false)
+          return
+        }
+        if (password.length < 6) {
+          setError('Password must be at least 6 characters')
           setLoading(false)
           return
         }
@@ -57,55 +66,48 @@ export function AuthModal({ onClose, onSuccess }) {
           setLoading(false)
           return
         }
+
         const reader = new FileReader()
         const photoData = await new Promise((res) => {
           reader.onload = () => res(reader.result)
           reader.readAsDataURL(photo)
         })
-        Object.assign(payload, {
+
+        const payload = {
           name: name.trim(),
+          email: emailVal,
           phone: phone.trim() || undefined,
-          password: password || undefined,
+          password,
           photoUrl: photoData,
           bio: bio.trim() || undefined,
-          skills: skillsText.split(',').map((s) => s.trim()).filter(Boolean),
-        })
+          skills: skillsText
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+        }
+
+        const { data } = await registerApi(payload)
+        localStorage.setItem('skillsphere_token', data.token)
+        localStorage.setItem('skillsphere_user', JSON.stringify(data.user))
+        dispatch(setAuth(data.user))
+        onSuccess?.()
+        onClose?.()
+      } else {
+        const { data } = await loginApi({ email: emailVal, password })
+        localStorage.setItem('skillsphere_token', data.token)
+        localStorage.setItem('skillsphere_user', JSON.stringify(data.user))
+        dispatch(setAuth(data.user))
+        onSuccess?.()
+        onClose?.()
       }
-      await requestOtp(payload)
-      setStep('otp')
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to send OTP')
+      const msg =
+        err.response?.data?.message ||
+        (tab === 'signup' ? 'Failed to register' : 'Failed to login')
+      setError(msg)
     } finally {
       setLoading(false)
     }
-  }
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault()
-    setError('')
-    if (!otp.trim()) {
-      setError('Enter the OTP you received')
-      return
-    }
-    setLoading(true)
-    try {
-      const { data } = await verifyOtp({ email: email.trim().toLowerCase(), otp: otp.trim() })
-      localStorage.setItem('skillsphere_token', data.token)
-      localStorage.setItem('skillsphere_user', JSON.stringify(data.user))
-      dispatch(setAuth(data.user))
-      onSuccess?.()
-      onClose?.()
-    } catch (err) {
-      setError(err.response?.data?.message || 'Invalid or expired OTP')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const resetForm = () => {
-    setStep('form')
-    setOtp('')
-    setError('')
   }
 
   return (
@@ -124,7 +126,10 @@ export function AuthModal({ onClose, onSuccess }) {
             <button
               key={t.key}
               type="button"
-              onClick={() => { setTab(t.key); resetForm(); }}
+              onClick={() => {
+                setTab(t.key)
+                setError('')
+              }}
               className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${
                 tab === t.key ? 'bg-primary-100 text-primary-700' : 'bg-slate-100 text-slate-600'
               }`}
@@ -134,8 +139,7 @@ export function AuthModal({ onClose, onSuccess }) {
           ))}
         </div>
 
-        {step === 'form' ? (
-          <form onSubmit={handleRequestOtp} className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-3">
             {tab === 'signup' && (
               <>
                 <label className="block">
@@ -177,7 +181,7 @@ export function AuthModal({ onClose, onSuccess }) {
                   </div>
                 </label>
                 <label className="block">
-                  <span className="text-sm font-medium text-slate-700">Bio (optional)</span>
+                  <span className="text-sm font-medium text-slate-700">Bio</span>
                   <textarea
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
@@ -187,7 +191,7 @@ export function AuthModal({ onClose, onSuccess }) {
                   />
                 </label>
                 <label className="block">
-                  <span className="text-sm font-medium text-slate-700">Skills (optional)</span>
+                  <span className="text-sm font-medium text-slate-700">Skills</span>
                   <input
                     type="text"
                     value={skillsText}
@@ -209,57 +213,25 @@ export function AuthModal({ onClose, onSuccess }) {
                 required
               />
             </label>
-            {tab === 'signup' && (
-              <label className="block">
-                <span className="text-sm font-medium text-slate-700">Password (optional)</span>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="For future login"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </label>
-            )}
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">Password *</span>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={tab === 'signup' ? 'Create a password' : 'Your password'}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </label>
             {error && <p className="text-sm text-red-600">{error}</p>}
             <button
               type="submit"
               disabled={loading}
               className="w-full rounded-lg bg-primary-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {loading ? 'Sending...' : 'Send OTP to Email'}
+              {loading ? (tab === 'signup' ? 'Creating account...' : 'Logging in...') : tab === 'signup' ? 'Sign up' : 'Login'}
             </button>
           </form>
-        ) : (
-          <form onSubmit={handleVerifyOtp} className="space-y-3">
-            <p className="text-sm text-slate-600">
-              Enter the 6-digit OTP sent to <strong>{email}</strong>
-            </p>
-            <input
-              type="text"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="000000"
-              maxLength={6}
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 text-center text-lg font-mono tracking-widest"
-            />
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            <button
-              type="submit"
-              disabled={loading || otp.length < 6}
-              className="w-full rounded-lg bg-primary-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {loading ? 'Verifying...' : 'Verify & Continue'}
-            </button>
-            <button
-              type="button"
-              onClick={resetForm}
-              className="w-full text-sm text-slate-500 hover:text-slate-700"
-            >
-              Change email
-            </button>
-          </form>
-        )}
       </div>
     </div>
   )
