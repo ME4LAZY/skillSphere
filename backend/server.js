@@ -1,25 +1,26 @@
+import cors from 'cors'
 import 'dotenv/config'
 import express from 'express'
-import cors from 'cors'
 import { connectDB } from './config/db.js'
 import authRoutes from './routes/auth.js'
-import usersRoutes from './routes/users.js'
-import postsRoutes from './routes/posts.js'
-import skillsRoutes from './routes/skills.js'
 import hrProfilesRoutes from './routes/hrProfiles.js'
 import messagesRoutes from './routes/messages.js'
 import notificationsRoutes from './routes/notifications.js'
+import postsRoutes from './routes/posts.js'
+import skillsRoutes from './routes/skills.js'
+import usersRoutes from './routes/users.js'
 import { seedData } from './scripts/seed.js'
 
 await connectDB()
 await seedData()
 
 const app = express()
-const PORT = process.env.PORT || 5000
+const PORT = process.env.PORT || 3001
+
 
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    origin: process.env.FRONTEND_URL || 'http://localhost:5174',
     credentials: true,
   })
 )
