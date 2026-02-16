@@ -155,10 +155,10 @@ export function AuthModal({ onClose, onSuccess }) {
                 <label className="block">
                   <span className="text-sm font-medium text-slate-700">Phone (optional)</span>
                   <input
-                    type="tel"
+                    type="number"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 9876543210"
+                    placeholder="+91"
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
                 </label>
