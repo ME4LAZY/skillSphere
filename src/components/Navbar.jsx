@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { NavLink, useNavigate } from 'react-router-dom'
+import { logout, selectUser } from '../features/auth/authSlice'
 import { selectFeedPosts } from '../features/feed/feedSlice'
-import { selectUser, logout } from '../features/auth/authSlice'
 import { selectUnreadCount } from '../features/notifications/notificationsSlice'
 
 const navLinkBase =
@@ -85,19 +85,7 @@ export function Navbar({ onToggleSidebar }) {
             >
               Skills
             </NavLink>
-            <NavLink
-              to="/profile"
-              className={({ isActive }) =>
-                [
-                  navLinkBase,
-                  isActive
-                    ? 'bg-primary-50 text-primary-700'
-                    : 'text-slate-600 hover:bg-slate-100',
-                ].join(' ')
-              }
-            >
-              Profile
-            </NavLink>
+            
             <NavLink
               to="/create-post"
               className={({ isActive }) =>
@@ -176,6 +164,19 @@ export function Navbar({ onToggleSidebar }) {
                     <p className="mt-1 text-xs text-slate-600">
                       {user?.email}
                     </p>
+                    <NavLink
+                    to="/profile"
+                    className={({ isActive }) =>
+                    [
+                      navLinkBase,
+                      isActive
+                        ? 'bg-primary-50 text-primary-700'
+                        : 'text-slate-600 hover:bg-slate-100',
+                      ].join(' ')
+                    }
+                    >
+                        Edit Profile
+                    </NavLink>
                     {user?.skills?.length ? (
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         {user.skills.map((skill) => (
@@ -231,6 +232,7 @@ export function Navbar({ onToggleSidebar }) {
                 </div>
 
                 <div className="mt-3 border-t border-slate-200 pt-3">
+                  
                   <button
                     type="button"
                     onClick={handleLogout}
