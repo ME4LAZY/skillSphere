@@ -20,7 +20,7 @@ export function Navbar({ onToggleSidebar }) {
 
   const handleLogout = () => {
     dispatch(logout())
-    navigate('/login')
+    navigate('/')
     setIsProfileOpen(false)
   }
 
