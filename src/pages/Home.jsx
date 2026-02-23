@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
+import { selectUser } from '../features/auth/authSlice'
+import { setActiveConversation } from '../features/chat/chatSlice'
 import {
+  deletePost,
+  fetchPosts,
   selectFeedPosts,
   selectFeedStatus,
-  fetchPosts,
   toggleHrLike,
   updatePost,
-  deletePost,
 } from '../features/feed/feedSlice'
-import { setActiveConversation } from '../features/chat/chatSlice'
-import { selectUser } from '../features/auth/authSlice'
 
 const TECHNICAL_SKILLS = [
   'Java',

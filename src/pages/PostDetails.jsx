@@ -46,7 +46,6 @@ export function PostDetail() {
     <div className="mx-auto max-w-2xl px-4 py-8">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-bold text-slate-900">{post.title}</h1>
-
         {post.skills?.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             {post.skills.map((skill) => (
@@ -64,8 +63,45 @@ export function PostDetail() {
 
         {post.mediaUrl && (
           <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-            {/* if it’s a video url you can render <video/> here; keeping simple */}
             <img src={post.mediaUrl} alt="" className="w-full object-cover" />
+            <div className="mt-2 space-y-1 text-xs text-slate-600">
+              <p>
+                Posted by{' '}
+                <span className="font-semibold text-slate-800">
+                  {post.authorName || post.user?.name || 'Unknown'}
+                </span>
+              </p>
+
+              {(post.authorEmail || post.user?.email) && (
+                <p>
+                  Email:{' '}
+                  <a
+                    href={`mailto:${post.authorEmail || post.user?.email}`}
+                    className="text-primary-700 hover:underline"
+                  >
+                    {post.authorEmail || post.user?.email}
+                  </a>
+                </p>
+              )}
+
+              {(post.authorPhone || post.user?.phone) && (
+                <p>
+                  Phone:{' '}
+                  <a
+                    href={`tel:${post.authorPhone || post.user?.phone}`}
+                    className="text-primary-700 hover:underline"
+                  >
+                    {post.authorPhone || post.user?.phone}
+                  </a>
+                </p>
+              )}
+
+              {post.createdAt && (
+                <p className="text-[11px] text-slate-400">
+                  Uploaded: {new Date(post.createdAt).toLocaleString()}
+                </p>
+              )}
+            </div>
           </div>
         )}
       </div>
